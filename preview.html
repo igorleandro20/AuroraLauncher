@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E1117">
+  <title>Aurora Launcher · Preview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #0e1117;
+      --ink: #f4f6f8;
+      --muted: #afbac6;
+      --focus: rgba(255,255,255,.92);
+      --surface: #171d25;
+      --surface-raised: #202832;
+      --hero-a: #75c7c2;
+      --hero-b: #c8dfaf;
+      --sans: "Google Sans", Roboto, "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      display: grid;
+      place-items: center;
+      background: #070a0e;
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: center center;
+      isolation: isolate;
+      background: var(--page);
+    }
+    #ambient {
+      position: absolute;
+      inset: -220px -120px 300px;
+      z-index: -1;
+      pointer-events: none;
+      opacity: .7;
+      background:
+        radial-gradient(ellipse at 68% 34%, color-mix(in srgb, var(--hero-a) 30%, transparent), transparent 34%),
+        radial-gradient(ellipse at 87% 2%, color-mix(in srgb, var(--hero-b) 16%, transparent), transparent 32%),
+        linear-gradient(180deg, #121922 0%, var(--page) 72%);
+      transition: background 900ms ease;
+    }
+    #topbar {
+      height: 92px;
+      padding: 0 64px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      position: relative;
+      z-index: 4;
+    }
+    .icon-button {
+      width: 48px;
+      height: 48px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      background: rgba(32,40,50,.92);
+      color: var(--ink);
+      cursor: pointer;
+      flex: 0 0 auto;
+      transition: transform 170ms ease, background 170ms ease, border-color 170ms ease, box-shadow 170ms ease;
+    }
+    .icon-button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .search-button { margin-right: 16px; }
+    .brand-mark { width: 36px; height: 36px; margin-right: 18px; flex: 0 0 auto; }
+    .nav-tabs { display: flex; align-items: center; gap: 5px; }
+    .nav-tab {
+      height: 48px;
+      padding: 0 19px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 17px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 170ms ease;
+    }
+    .nav-tab[aria-selected="true"] { color: var(--ink); background: rgba(32,40,50,.92); font-weight: 650; }
+    .top-spacer { flex: 1; }
+    .network { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 15px; white-space: nowrap; }
+    .network svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    #clock { color: var(--ink); font-size: 17px; font-weight: 600; min-width: 58px; text-align: center; font-variant-numeric: tabular-nums; }
+    #home-view, .page-view {
+      position: absolute;
+      inset: 92px 0 0;
+      overflow: auto;
+      scrollbar-width: none;
+      overscroll-behavior: contain;
+    }
+    #home-view { padding: 0; }
+    #home-view::-webkit-scrollbar, .page-view::-webkit-scrollbar { display: none; }
+
+    .hero {
+      height: 365px;
+      margin: 12px 40px 24px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      border: 1px solid rgba(255,255,255,.075);
+      border-radius: 24px;
+      background: linear-gradient(90deg, rgba(14,17,23,.96) 1%, rgba(14,17,23,.76) 36%, rgba(14,17,23,.08) 100%);
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(90deg, rgba(14,17,23,.46), rgba(14,17,23,.08) 64%, rgba(14,17,23,.05)), linear-gradient(0deg, rgba(14,17,23,.4), transparent 45%);
+      pointer-events: none;
+    }
+    .hero-art {
+      position: absolute;
+      z-index: -2;
+      inset: 0 0 0 32%;
+      overflow: hidden;
+      background: linear-gradient(118deg, color-mix(in srgb, var(--hero-a) 58%, #112128), #111820 73%);
+      transition: background 800ms ease;
+    }
+    .hero-glow {
+      position: absolute;
+      width: 750px;
+      height: 750px;
+      right: 115px;
+      top: -430px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 63%, var(--hero-b), color-mix(in srgb, var(--hero-a) 80%, #14202a) 36%, rgba(20,32,42,.16) 69%, transparent 70%);
+      filter: blur(1px);
+      opacity: .84;
+      transition: background 800ms ease;
+    }
+    .hero-horizon {
+      position: absolute;
+      inset: auto -6% -3px -6%;
+      height: 64%;
+      background: linear-gradient(180deg, transparent, rgba(13,20,27,.56)),
+        linear-gradient(161deg, transparent 0 39%, color-mix(in srgb, var(--hero-b) 44%, #1c3d3c) 39.2% 40%, transparent 40.2%),
+        linear-gradient(20deg, #0d171d 0 32%, color-mix(in srgb, var(--hero-a) 52%, #183b3d) 32.2% 33%, #111c23 33.2% 57%, color-mix(in srgb, var(--hero-a) 36%, #13252a) 57.2% 58%, #111820 58.2%);
+      clip-path: polygon(0 42%, 14% 29%, 23% 47%, 35% 15%, 50% 40%, 62% 12%, 76% 34%, 91% 19%, 100% 34%, 100% 100%, 0 100%);
+      opacity: .88;
+    }
+    .hero-orbit {
+      position: absolute;
+      width: 860px;
+      height: 250px;
+      right: 15px;
+      bottom: 56px;
+      border: 1px solid rgba(219,246,218,.32);
+      border-radius: 50%;
+      transform: rotate(-15deg);
+      box-shadow: 0 0 40px rgba(117,199,194,.14), inset 0 0 34px rgba(117,199,194,.08);
+    }
+    .hero-copy { position: absolute; left: 56px; top: 50%; width: 635px; transform: translateY(-48%); }
+    .eyebrow { color: #bfd6e1; font-size: 13px; font-weight: 750; letter-spacing: 1.5px; text-transform: uppercase; }
+    .hero h1 { margin: 15px 0 10px; font-size: 42px; line-height: 1.08; letter-spacing: 0; font-weight: 720; }
+    .hero-subtitle { margin: 0; color: var(--muted); font-size: 18px; line-height: 1.5; }
+    .hero-actions { display: flex; align-items: center; gap: 18px; margin-top: 25px; }
+    .primary-action {
+      min-height: 50px;
+      padding: 0 24px;
+      border: 1px solid transparent;
+      border-radius: 28px;
+      background: #e7eef2;
+      color: #18212a;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 170ms ease, box-shadow 170ms ease;
+    }
+    .hero-pager { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 14px; }
+    .hero-pager button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.35); cursor: pointer; }
+    .hero-pager button.active { width: 23px; border-radius: 8px; background: #f4f6f8; }
+    .hero-arrows { position: absolute; right: 34px; top: 50%; display: flex; gap: 12px; transform: translateY(-50%); }
+    .hero-arrows .icon-button { background: rgba(15,21,28,.58); backdrop-filter: blur(10px); }
+
+    .rail { margin: 0 0 24px; }
+    .rail-heading { margin: 0 0 12px 58px; color: var(--ink); font-size: 22px; font-weight: 650; }
+    .rail-track {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 5px 56px 18px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-behavior: smooth;
+    }
+    .rail-track::-webkit-scrollbar { display: none; }
+    .app-tile {
+      width: 132px;
+      height: 126px;
+      padding: 12px 10px 10px;
+      flex: 0 0 132px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 1px solid rgba(255,255,255,.085);
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--app-color) 36%, #1a2028);
+      cursor: pointer;
+      transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease, background 170ms ease;
+    }
+    .app-icon {
+      display: grid;
+      place-items: center;
+      width: 58px;
+      height: 58px;
+      border-radius: 17px;
+      color: #fff;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0;
+      background: linear-gradient(145deg, var(--app-color), color-mix(in srgb, var(--app-color) 42%, #111820));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 7px 22px rgba(0,0,0,.2);
+    }
+    .app-label { width: 100%; overflow: hidden; color: var(--ink); font-size: 13px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    .add-tile { background: rgba(32,40,50,.74); color: var(--muted); font-size: 37px; font-weight: 300; }
+    .media-card {
+      position: relative;
+      width: 250px;
+      height: 156px;
+      flex: 0 0 250px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 15px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 16px;
+      background: linear-gradient(145deg, color-mix(in srgb, var(--card-color) 86%, #293641), color-mix(in srgb, var(--card-color) 48%, #19202a) 58%, #19202a);
+      cursor: pointer;
+      transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease;
+    }
+    .media-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: .72;
+      background: radial-gradient(circle at 79% 20%, rgba(255,255,255,.3), transparent 24%), linear-gradient(0deg, rgba(7,11,15,.72), transparent 65%);
+      pointer-events: none;
+    }
+    .media-card > * { position: relative; z-index: 1; }
+    .media-card.portrait { width: 140px; height: 210px; flex-basis: 140px; }
+    .media-art {
+      position: absolute;
+      top: 12px;
+      right: 13px;
+      width: 104px;
+      height: 93px;
+      border-radius: 50% 50% 46% 54%;
+      background: radial-gradient(circle at 36% 38%, rgba(255,255,255,.8) 0 2%, transparent 3%), radial-gradient(circle at 55% 49%, color-mix(in srgb, var(--card-color) 35%, #f4dbae), color-mix(in srgb, var(--card-color) 75%, #172a35) 52%, transparent 70%);
+      opacity: .72;
+      filter: saturate(.8);
+    }
+    .media-card.portrait .media-art { top: 22px; right: 17px; width: 88px; height: 112px; border-radius: 55% 45% 60% 40%; }
+    .media-title { margin: 0 0 3px; color: #fff; font-size: 16px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .media-subtitle { color: rgba(255,255,255,.73); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .progress { height: 3px; margin-top: 9px; overflow: hidden; border-radius: 10px; background: rgba(255,255,255,.32); }
+    .progress span { display: block; height: 100%; border-radius: inherit; background: #fff; }
+
+    .page-view { padding: 35px 58px 60px; }
+    .page-title { margin: 0 0 20px; font-size: 29px; font-weight: 700; }
+    .page-subtitle { margin: -10px 0 24px; color: var(--muted); font-size: 16px; }
+    .filter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 25px; }
+    .filter-chip { padding: 10px 18px; border: 1px solid rgba(255,255,255,.08); border-radius: 24px; background: #252d36; color: var(--ink); font-size: 14px; cursor: pointer; }
+    .filter-chip.selected { background: #dce7ec; color: #18212a; }
+    .grid-apps { display: grid; grid-template-columns: repeat(9, 132px); gap: 19px; }
+    .library-row { margin-bottom: 32px; }
+    .library-row .rail-heading { margin-left: 0; }
+    .settings-list { width: 900px; display: grid; gap: 4px; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; min-height: 68px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .setting-name { font-size: 16px; }
+    .setting-note { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .switch { position: relative; width: 50px; height: 28px; padding: 0; border: 0; border-radius: 99px; background: #3b4651; cursor: pointer; }
+    .switch::after { content: ""; position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: #e6eaed; transition: transform 180ms ease; }
+    .switch[aria-checked="true"] { background: #6ea9a3; }
+    .switch[aria-checked="true"]::after { transform: translateX(22px); background: #fff; }
+    .settings-actions { display: grid; grid-template-columns: repeat(2, 310px); gap: 12px; margin-top: 26px; }
+    .action-row {
+      min-height: 50px;
+      padding: 0 18px;
+      border: 1px solid rgba(255,255,255,.055);
+      border-radius: 12px;
+      background: #242c36;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+    }
+    .quick-drawer {
+      position: absolute;
+      z-index: 20;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 450px;
+      padding: 50px 30px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      border-left: 1px solid rgba(255,255,255,.08);
+      border-radius: 22px 0 0 22px;
+      background: #171d25;
+      box-shadow: -30px 0 80px rgba(0,0,0,.4);
+      animation: drawer-in 220ms ease both;
+    }
+    @keyframes drawer-in { from { transform: translateX(35px); opacity: .7; } to { transform: translateX(0); opacity: 1; } }
+    .drawer-title { margin: 0 0 10px; font-size: 25px; }
+    .backdrop { position: absolute; z-index: 18; inset: 0; background: rgba(0,0,0,.62); }
+    .dialog-backdrop { position: absolute; z-index: 30; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.68); backdrop-filter: blur(8px); }
+    .dialog { width: 760px; max-height: 800px; padding: 30px; overflow: auto; border: 1px solid rgba(255,255,255,.09); border-radius: 24px; background: #171d25; box-shadow: 0 28px 100px rgba(0,0,0,.5); }
+    .dialog h2 { margin: 0 0 20px; font-size: 27px; }
+    .search-input { width: 100%; height: 58px; padding: 0 18px; outline: 0; border: 1px solid rgba(255,255,255,.12); border-radius: 13px; background: #242c36; color: var(--ink); font-size: 18px; user-select: text; }
+    .search-input::placeholder { color: #8995a2; }
+    .result-group { margin-top: 18px; }
+    .result-label { margin-bottom: 8px; color: var(--muted); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; }
+    .result-row { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 13px; padding: 7px 10px; border: 0; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; }
+    .result-row .app-icon { width: 34px; height: 34px; border-radius: 10px; font-size: 15px; }
+    .context-card { width: 480px; }
+    .context-app { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+    .context-app .app-icon { width: 56px; height: 56px; }
+    #toast { position: absolute; z-index: 50; left: 50%; bottom: 38px; transform: translate(-50%, 20px); padding: 13px 20px; border: 1px solid rgba(255,255,255,.12); border-radius: 24px; background: #252e38; color: var(--ink); font-size: 15px; opacity: 0; pointer-events: none; transition: 180ms ease; }
+    #toast.visible { transform: translate(-50%,0); opacity: 1; }
+
+    [data-focusable] { outline: none; }
+    [data-focusable]:focus-visible, .focus-ring:focus-visible, .app-tile:focus-visible, .media-card:focus-visible, .nav-tab:focus-visible, .filter-chip:focus-visible, .action-row:focus-visible, .switch:focus-visible, .result-row:focus-visible, .primary-action:focus-visible {
+      z-index: 3;
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+      box-shadow: 0 0 0 5px rgba(255,255,255,.08), 0 12px 28px rgba(0,0,0,.35);
+      transform: scale(1.05);
+    }
+    .nav-tab:focus-visible { transform: scale(1.03); }
+    .icon-button:hover, .nav-tab:hover, .action-row:hover, .filter-chip:hover { background-color: #303b47; color: var(--ink); }
+    .app-tile:hover, .media-card:hover { border-color: rgba(255,255,255,.6); }
+    [hidden] { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="Protótipo Aurora Launcher, proporção 16 por 9">
+    <div id="ambient"></div>
+    <header id="topbar">
+      <button class="icon-button search-button" data-focusable aria-label="Buscar" title="Buscar (/)" id="search-open">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 4.3 4.3"></path></svg>
+      </button>
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-label="Aurora" role="img">
+        <path fill="#75c7c2" d="M4 31c7-2 10-15 18-15 7 0 10 10 22 5v6c-10 6-16-3-22-3-7 0-10 11-18 13z"/>
+        <path fill="#c8dfaf" d="M4 24c6-2 11-13 18-13 8 0 12 8 22 3v5c-10 6-15-3-22-3-6 0-11 11-18 13z"/>
+        <path fill="#f0d8a7" d="M4 17C11 15 15 6 22 6c8 0 12 7 22 2v5c-10 5-15-2-22-2-6 0-11 10-18 12z"/>
+      </svg>
+      <nav class="nav-tabs" aria-label="Navegação principal" id="nav-tabs">
+        <button class="nav-tab" data-focusable data-tab="home" aria-selected="true">Para você</button>
+        <button class="nav-tab" data-focusable data-tab="apps" aria-selected="false">Apps</button>
+        <button class="nav-tab" data-focusable data-tab="library" aria-selected="false">Biblioteca</button>
+        <button class="nav-tab" data-focusable data-tab="settings" aria-selected="false">Configurações</button>
+      </nav>
+      <div class="top-spacer"></div>
+      <div class="network" aria-label="Rede conectada por Wi-Fi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a3.5 3.5 0 0 1 4 0"></path><circle cx="12" cy="19.5" r=".8" fill="currentColor" stroke="none"></circle></svg>
+        <span>Wi-Fi</span>
+      </div>
+      <time id="clock" aria-label="Hora atual">--:--</time>
+      <button class="icon-button" data-focusable aria-label="Configurações rápidas" title="Configurações rápidas" id="settings-open">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.6 2.8-.2-.1a1.7 1.7 0 0 0-1.9.3l-.2.2h-3.2l-.1-.2a1.7 1.7 0 0 0-1.7-.9l-.2.1-2.8-1.6.1-.2a1.7 1.7 0 0 0-.3-1.9l-.2-.2v-3.2l.2-.1a1.7 1.7 0 0 0 .9-1.7l-.1-.2 1.6-2.8.2.1a1.7 1.7 0 0 0 1.9-.3l.2-.2h3.2l.1.2a1.7 1.7 0 0 0 1.7.9l.2-.1 2.8 1.6-.1.2a1.7 1.7 0 0 0 .3 1.9l.2.2v3.2z" transform="translate(-1 -1) scale(.93)"></path></svg>
+      </button>
+    </header>
+
+    <section id="home-view" class="page-view" aria-label="Início">
+      <section class="hero" id="hero" aria-label="Destaque Aurora">
+        <div class="hero-art" aria-hidden="true"><div class="hero-glow"></div><div class="hero-horizon"></div><div class="hero-orbit"></div></div>
+        <div class="hero-copy">
+          <div class="eyebrow" id="hero-eyebrow">Destaque Aurora</div>
+          <h1 id="hero-title">Um novo mundo<br>espera por você</h1>
+          <p class="hero-subtitle" id="hero-subtitle">Descubra histórias e entretenimento selecionados para sua tela.</p>
+          <div class="hero-actions">
+            <button class="primary-action" data-focusable id="hero-action">Explorar biblioteca</button>
+            <div class="hero-pager" aria-label="Páginas do destaque">
+              <span id="hero-count">1 / 4</span>
+              <div id="hero-dots"></div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-arrows">
+          <button class="icon-button" data-focusable aria-label="Destaque anterior" id="hero-prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+          <button class="icon-button" data-focusable aria-label="Próximo destaque" id="hero-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+        </div>
+      </section>
+      <section class="rail" aria-label="Seus aplicativos favoritos">
+        <h2 class="rail-heading">Seus apps</h2>
+        <div class="rail-track" id="favorite-apps"></div>
+      </section>
+      <div id="home-rails"></div>
+    </section>
+
+    <section id="apps-view" class="page-view" aria-label="Aplicativos" hidden>
+      <h1 class="page-title">Aplicativos</h1>
+      <p class="page-subtitle">Seus apps, prontos para a TV</p>
+      <div class="filter-row" id="app-filters">
+        <button class="filter-chip selected" data-focusable data-filter="Todos">Todos</button>
+        <button class="filter-chip" data-focusable data-filter="TV">TV</button>
+        <button class="filter-chip" data-focusable data-filter="Mobile">Mobile</button>
+        <button class="filter-chip" data-focusable data-filter="0–9">0–9</button>
+      </div>
+      <div class="grid-apps" id="apps-grid"></div>
+    </section>
+
+    <section id="library-view" class="page-view" aria-label="Biblioteca" hidden>
+      <h1 class="page-title">Biblioteca</h1>
+      <p class="page-subtitle">Sua mídia e seus canais</p>
+      <div id="library-rails"></div>
+    </section>
+
+    <section id="settings-view" class="page-view" aria-label="Configurações do Aurora" hidden>
+      <h1 class="page-title">Configurações do Aurora</h1>
+      <p class="page-subtitle">Personalize a sua tela inicial</p>
+      <div class="settings-list" id="settings-list"></div>
+      <div class="settings-actions">
+        <button class="action-row" data-focusable data-action="Wallpaper">Papel de parede</button>
+        <button class="action-row" data-focusable data-action="Gradient">Gradiente Aurora</button>
+        <button class="action-row" data-focusable data-action="Export">Exportar favoritos</button>
+        <button class="action-row" data-focusable data-action="Import">Importar favoritos</button>
+        <button class="action-row" data-focusable data-action="System settings">Configurações do sistema</button>
+      </div>
+    </section>
+
+    <div id="overlay-root"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const apps = [
+        { name: 'Aurora TV', glyph: 'A', color: '#347c78', type: 'TV' },
+        { name: 'Cinema', glyph: 'C', color: '#a94e49', type: 'TV' },
+        { name: 'Play+', glyph: '▶', color: '#546e9d', type: 'TV' },
+        { name: 'Música', glyph: '♫', color: '#7d5c87', type: 'TV' },
+        { name: 'Jogos', glyph: '✦', color: '#75834b', type: 'TV' },
+        { name: 'Galeria', glyph: '▧', color: '#4b788a', type: 'Mobile' },
+        { name: 'Leitor', glyph: 'L', color: '#9a7045', type: 'Mobile' },
+        { name: 'Loja', glyph: '＋', color: '#536e68', type: 'Mobile' }
+      ];
+      const media = [
+        { title: 'Continue de onde parou', subtitle: 'Sua próxima sessão', category: 'Continuar assistindo', progress: 62, color: '#b05d4b', landscape: true },
+        { title: 'Novidades para você', subtitle: 'Seleção Aurora', category: 'Destaques', color: '#526d9a', landscape: true },
+        { title: 'Noite de cinema', subtitle: 'Filmes e séries', category: 'Entretenimento', color: '#6d7650', landscape: false },
+        { title: 'Hora de jogar', subtitle: 'Seus jogos favoritos', category: 'Jogos', color: '#8a5e8b', landscape: true },
+        { title: 'Mais para descobrir', subtitle: 'Recomendações', category: 'Destaques', color: '#356d68', landscape: true },
+        { title: 'Sua biblioteca', subtitle: 'Continue assistindo', category: 'Continuar assistindo', progress: 28, color: '#9a7045', landscape: true },
+        { title: 'Horizonte distante', subtitle: 'Uma nova aventura', category: 'Entretenimento', color: '#557b83', landscape: false },
+        { title: 'O último refúgio', subtitle: 'Histórias para hoje', category: 'Entretenimento', color: '#875b50', landscape: false }
+      ];
+      const slides = [
+        { eyebrow: 'Destaque Aurora', title: 'Um novo mundo<br>espera por você', subtitle: 'Descubra histórias e entretenimento selecionados para sua tela.', a: '#75c7c2', b: '#c8dfaf' },
+        { eyebrow: 'Para sua próxima noite', title: 'Histórias que<br>ficam com você', subtitle: 'Uma seleção para desacelerar e aproveitar cada momento.', a: '#7b8fbd', b: '#c9a8b5' },
+        { eyebrow: 'Explore a biblioteca', title: 'Encontre seu<br>próximo favorito', subtitle: 'Continue de onde parou ou descubra algo inteiramente novo.', a: '#c88969', b: '#e5c99a' },
+        { eyebrow: 'Feito para jogar', title: 'A aventura começa<br>na sua sala', subtitle: 'Seus jogos e aplicativos, reunidos em um só lugar.', a: '#82945b', b: '#b9c9a6' }
+      ];
+      const railNames = ['Continuar assistindo', 'Destaques', 'Entretenimento', 'Jogos'];
+      let favorites = ['Aurora TV', 'Cinema', 'Play+', 'Música', 'Jogos'];
+      let heroEnabled = true;
+      const visibleRails = new Set(railNames);
+      let currentSlide = 0;
+      let currentTab = 'home';
+      let appFilter = 'Todos';
+      let searchTerm = '';
+      let contextTarget = null;
+      let toastTimer;
+
+      const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+      const byId = id => document.getElementById(id);
+      const setFocusables = root => root.querySelectorAll('button:not([disabled]), input, [tabindex="0"]').forEach(el => el.dataset.focusable = '');
+
+      function fitStage() {
+        const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        stage.style.transform = `scale(${scale})`;
+      }
+      window.addEventListener('resize', fitStage);
+      fitStage();
+
+      function appTile(app, extraClass = '') {
+        return `<button class="app-tile ${extraClass}" data-focusable data-app="${esc(app.name)}" style="--app-color:${app.color}" aria-label="${esc(app.name)}">
+          <span class="app-icon" aria-hidden="true">${esc(app.glyph)}</span><span class="app-label">${esc(app.name)}</span>
+        </button>`;
+      }
+      function mediaCard(item) {
+        return `<button class="media-card ${item.landscape ? '' : 'portrait'}" data-focusable data-media="${esc(item.title)}" style="--card-color:${item.color}" aria-label="${esc(item.title)}, ${esc(item.subtitle)}">
+          <span class="media-art" aria-hidden="true"></span><span class="media-title">${esc(item.title)}</span><span class="media-subtitle">${esc(item.subtitle)}</span>
+          ${item.progress ? `<span class="progress" aria-label="${item.progress}% assistido"><span style="width:${item.progress}%"></span></span>` : ''}
+        </button>`;
+      }
+      function renderHome() {
+        byId('hero').hidden = !heroEnabled;
+        byId('favorite-apps').innerHTML = favorites.map(name => apps.find(app => app.name === name)).filter(Boolean).map(app => appTile(app)).join('') +
+          `<button class="app-tile add-tile" data-focusable data-add-app aria-label="Adicionar aplicativo">＋</button>`;
+        byId('home-rails').innerHTML = railNames.filter(name => visibleRails.has(name)).map(name => {
+          const items = media.filter(item => item.category === name);
+          return `<section class="rail"><h2 class="rail-heading">${esc(name)}</h2><div class="rail-track">${items.map(mediaCard).join('')}</div></section>`;
+        }).join('');
+        updateHero();
+      }
+      function updateHero() {
+        const slide = slides[currentSlide];
+        document.documentElement.style.setProperty('--hero-a', slide.a);
+        document.documentElement.style.setProperty('--hero-b', slide.b);
+        byId('hero-eyebrow').textContent = slide.eyebrow;
+        byId('hero-title').innerHTML = slide.title;
+        byId('hero-subtitle').textContent = slide.subtitle;
+        byId('hero-count').textContent = `${currentSlide + 1} / ${slides.length}`;
+        byId('hero-dots').innerHTML = slides.map((_, index) => `<button data-focusable class="${index === currentSlide ? 'active' : ''}" data-slide="${index}" aria-label="Destaque ${index + 1}"></button>`).join('');
+      }
+      function renderApps() {
+        const filtered = apps.filter(app => {
+          if (appFilter === 'Todos') return true;
+          if (appFilter === '0–9') return /^\d/.test(app.name);
+          return app.type === appFilter;
+        });
+        byId('apps-grid').innerHTML = filtered.map(app => appTile(app)).join('');
+        document.querySelectorAll('[data-filter]').forEach(button => button.classList.toggle('selected', button.dataset.filter === appFilter));
+      }
+      function renderLibrary() {
+        byId('library-rails').innerHTML = railNames.map(name => {
+          const items = media.filter(item => item.category === name);
+          return `<section class="library-row"><h2 class="rail-heading">${esc(name)}</h2><div class="rail-track">${items.map(mediaCard).join('')}</div></section>`;
+        }).join('');
+      }
+      function renderSettings() {
+        const settings = [
+          ['Banner em destaque', 'Exibir carrossel principal', heroEnabled],
+          ...railNames.map(name => [name, 'Mostrar na página Para você', visibleRails.has(name)])
+        ];
+        byId('settings-list').innerHTML = settings.map(([name, note, checked]) => `<div class="setting-row"><div><div class="setting-name">${esc(name)}</div><div class="setting-note">${esc(note)}</div></div><button class="switch" role="switch" aria-checked="${checked}" aria-label="${esc(name)}" data-focusable></button></div>`).join('');
+      }
+      function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.nav-tab').forEach(button => button.setAttribute('aria-selected', String(button.dataset.tab === tab)));
+        ['home', 'apps', 'library', 'settings'].forEach(name => { byId(`${name}-view`).hidden = name !== tab; });
+        if (tab === 'apps') renderApps();
+        if (tab === 'library') renderLibrary();
+        if (tab === 'settings') renderSettings();
+      }
+      function showToast(message) {
+        const toast = byId('toast');
+        toast.textContent = message;
+        toast.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('visible'), 1900);
+      }
+      function moveSlide(direction) {
+        currentSlide = (currentSlide + direction + slides.length) % slides.length;
+        updateHero();
+      }
+      function closeOverlay() {
+        byId('overlay-root').innerHTML = '';
+        contextTarget = null;
+      }
+      function openDrawer() {
+        byId('overlay-root').innerHTML = `<div class="backdrop" data-dismiss></div><aside class="quick-drawer" role="dialog" aria-label="Acesso rápido">
+          <h2 class="drawer-title">Acesso rápido</h2>
+          <button class="action-row" data-focusable data-action="Network">Rede e Wi-Fi</button>
+          <button class="action-row" data-focusable data-action="Bluetooth">Bluetooth</button>
+          <button class="action-row" data-focusable data-action="Display">Tela e som</button>
+          <button class="action-row" data-focusable data-action="Apps settings">Aplicativos</button>
+          <button class="action-row" data-focusable data-action="System settings">Configurações do Android</button>
+          <button class="action-row" data-focusable data-action="Launcher settings">Aurora Launcher</button>
+          <div class="top-spacer"></div><button class="action-row" data-focusable data-dismiss>Fechar</button>
+        </aside>`;
+        setFocusables(byId('overlay-root'));
+        requestAnimationFrame(() => byId('overlay-root').querySelector('.quick-drawer button')?.focus());
+      }
+      function openSearch() {
+        byId('overlay-root').innerHTML = `<div class="dialog-backdrop" data-dismiss><section class="dialog" role="dialog" aria-modal="true" aria-label="Buscar" data-dialog>
+          <h2>Buscar</h2><input class="search-input" id="search-input" data-focusable type="search" placeholder="Apps e conteúdos" autocomplete="off" />
+          <div id="search-results"></div>
+        </section></div>`;
+        renderSearchResults('');
+        byId('overlay-root').querySelector('[data-dialog]').addEventListener('click', event => event.stopPropagation());
+        byId('search-input').addEventListener('input', event => { searchTerm = event.target.value; renderSearchResults(searchTerm); });
+        requestAnimationFrame(() => byId('search-input')?.focus());
+      }
+      function renderSearchResults(query) {
+        const needle = query.trim().toLocaleLowerCase('pt-BR');
+        const appResults = apps.filter(app => app.name.toLocaleLowerCase('pt-BR').includes(needle));
+        const mediaResults = media.filter(item => `${item.title} ${item.subtitle}`.toLocaleLowerCase('pt-BR').includes(needle));
+        const appHtml = appResults.length ? `<div class="result-group"><div class="result-label">Aplicativos</div>${appResults.map(app => `<button class="result-row" data-focusable data-app="${esc(app.name)}" style="--app-color:${app.color}"><span class="app-icon" style="--app-color:${app.color}">${esc(app.glyph)}</span><span>${esc(app.name)}</span></button>`).join('')}</div>` : '';
+        const mediaHtml = mediaResults.length ? `<div class="result-group"><div class="result-label">Conteúdos</div>${mediaResults.map(item => `<div class="result-row"><span class="app-icon" style="--app-color:${item.color};background:linear-gradient(145deg,${item.color},#15202a)">▶</span><span>${esc(item.title)}<small style="display:block;color:var(--muted);margin-top:3px">${esc(item.subtitle)}</small></span></div>`).join('')}</div>` : '';
+        byId('search-results').innerHTML = appHtml + mediaHtml || '<p class="page-subtitle">Nenhum resultado encontrado</p>';
+      }
+      function openContextMenu(appName) {
+        const app = apps.find(item => item.name === appName);
+        if (!app) return;
+        contextTarget = appName;
+        const isFavorite = favorites.includes(appName);
+        byId('overlay-root').innerHTML = `<div class="dialog-backdrop" data-dismiss><section class="dialog context-card" role="dialog" aria-modal="true" aria-label="Opções de ${esc(appName)}" data-dialog>
+          <div class="context-app"><span class="app-icon" style="--app-color:${app.color}">${esc(app.glyph)}</span><h2 style="margin:0">${esc(app.name)}</h2></div>
+          <button class="action-row" data-focusable data-action="Move left">Mover para a esquerda</button><button class="action-row" data-focusable data-action="Move right">Mover para a direita</button>
+          <button class="action-row" data-focusable data-action="Toggle favorite">${isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}</button>
+          <button class="action-row" data-focusable data-action="App info">Informações do app</button><button class="action-row" data-focusable data-action="Uninstall">Desinstalar</button><button class="action-row" data-focusable data-dismiss>Fechar</button>
+        </section></div>`;
+        byId('overlay-root').querySelector('[data-dialog]').addEventListener('click', event => event.stopPropagation());
+        setFocusables(byId('overlay-root'));
+        requestAnimationFrame(() => byId('overlay-root').querySelector('[data-focusable]')?.focus());
+      }
+      function openAddApps() {
+        const remaining = apps.filter(app => !favorites.includes(app.name));
+        byId('overlay-root').innerHTML = `<div class="dialog-backdrop" data-dismiss><section class="dialog" role="dialog" aria-modal="true" aria-label="Adicionar aos favoritos" data-dialog>
+          <h2>Adicionar aos favoritos</h2><div id="add-app-list">${remaining.map(app => `<button class="result-row" data-focusable data-add-favorite="${esc(app.name)}" style="--app-color:${app.color}"><span class="app-icon">${esc(app.glyph)}</span><span>${esc(app.name)}</span></button>`).join('') || '<p class="page-subtitle">Todos os apps já estão nos favoritos.</p>'}</div><button class="action-row" data-focusable data-dismiss style="margin-top:14px">Concluir</button>
+        </section></div>`;
+        byId('overlay-root').querySelector('[data-dialog]').addEventListener('click', event => event.stopPropagation());
+        setFocusables(byId('overlay-root'));
+        requestAnimationFrame(() => byId('overlay-root').querySelector('[data-focusable]')?.focus());
+      }
+      function act(action) {
+        if (action === 'Launcher settings') { closeOverlay(); switchTab('settings'); return; }
+        if (action.startsWith('Move ')) {
+          const index = favorites.indexOf(contextTarget);
+          if (index >= 0) {
+            const next = Math.max(0, Math.min(favorites.length - 1, index + (action === 'Move left' ? -1 : 1)));
+            [favorites[index], favorites[next]] = [favorites[next], favorites[index]];
+            renderHome();
+          }
+          return;
+        }
+        if (action === 'Toggle favorite' && contextTarget) {
+          favorites = favorites.includes(contextTarget) ? favorites.filter(name => name !== contextTarget) : [...favorites, contextTarget];
+          closeOverlay(); renderHome(); return;
+        }
+        const messages = {
+          Network: 'Configurações de rede indisponíveis no preview', Bluetooth: 'Configurações de Bluetooth indisponíveis no preview',
+          Display: 'Configurações de tela indisponíveis no preview', 'Apps settings': 'Configurações de apps indisponíveis no preview',
+          'System settings': 'Configurações do sistema indisponíveis no preview', 'App info': 'Informações do app no dispositivo',
+          Uninstall: 'Desinstalação disponível no dispositivo', Wallpaper: 'Seletor de imagem disponível no app Android',
+          Gradient: 'Gradiente Aurora ativado', Export: 'Ordem dos favoritos pronta para exportação', Import: 'Escolha um backup no app Android'
+        };
+        closeOverlay(); showToast(messages[action] || 'Aurora Launcher');
+      }
+
+      document.addEventListener('click', event => {
+        const tab = event.target.closest('[data-tab]');
+        if (tab) { switchTab(tab.dataset.tab); return; }
+        if (event.target.closest('#search-open')) { openSearch(); return; }
+        if (event.target.closest('#settings-open')) { openDrawer(); return; }
+        if (event.target.closest('#hero-prev')) { moveSlide(-1); return; }
+        if (event.target.closest('#hero-next')) { moveSlide(1); return; }
+        const dot = event.target.closest('[data-slide]');
+        if (dot) { currentSlide = Number(dot.dataset.slide); updateHero(); return; }
+        const filter = event.target.closest('[data-filter]');
+        if (filter) { appFilter = filter.dataset.filter; renderApps(); return; }
+        if (event.target.closest('[data-add-app]')) { openAddApps(); return; }
+        const addFavorite = event.target.closest('[data-add-favorite]');
+        if (addFavorite) { favorites.push(addFavorite.dataset.addFavorite); renderHome(); openAddApps(); return; }
+        if (event.target.closest('#hero-action')) { switchTab('library'); return; }
+        const switchButton = event.target.closest('[role="switch"]');
+        if (switchButton) {
+          const enabled = switchButton.getAttribute('aria-checked') !== 'true';
+          switchButton.setAttribute('aria-checked', String(enabled));
+          if (switchButton.getAttribute('aria-label') === 'Banner em destaque') heroEnabled = enabled;
+          else if (railNames.includes(switchButton.getAttribute('aria-label'))) {
+            const rail = switchButton.getAttribute('aria-label');
+            if (enabled) visibleRails.add(rail); else visibleRails.delete(rail);
+          }
+          renderHome();
+          return;
+        }
+        const dismiss = event.target.closest('[data-dismiss]');
+        if (dismiss) { closeOverlay(); return; }
+        const action = event.target.closest('[data-action]');
+        if (action) { act(action.dataset.action); return; }
+        const appButton = event.target.closest('[data-app]');
+        if (appButton) { showToast(`${appButton.dataset.app} · abrir no dispositivo`); closeOverlay(); return; }
+        const mediaButton = event.target.closest('[data-media]');
+        if (mediaButton) { showToast(`${mediaButton.dataset.media} · conteúdo de demonstração`); }
+      });
+
+      let holdTimer;
+      document.addEventListener('pointerdown', event => {
+        const appButton = event.target.closest('.app-tile[data-app]');
+        if (!appButton || event.button > 0) return;
+        holdTimer = setTimeout(() => openContextMenu(appButton.dataset.app), 560);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => document.addEventListener(type, () => clearTimeout(holdTimer)));
+      document.addEventListener('contextmenu', event => {
+        const appButton = event.target.closest('.app-tile[data-app]');
+        if (appButton) { event.preventDefault(); openContextMenu(appButton.dataset.app); }
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' || event.key === 'Backspace') {
+          if (byId('overlay-root').childElementCount) { closeOverlay(); event.preventDefault(); return; }
+          if (currentTab !== 'home') { switchTab('home'); event.preventDefault(); return; }
+        }
+        if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { event.preventDefault(); openSearch(); return; }
+        const directions = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+        if (!directions[event.key]) return;
+        if (document.activeElement.matches('input') && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return;
+        const [dx, dy] = directions[event.key];
+        const origin = document.activeElement.getBoundingClientRect();
+        const ox = origin.left + origin.width / 2, oy = origin.top + origin.height / 2;
+        const candidates = [...stage.querySelectorAll('[data-focusable], button:not([disabled]), input')]
+          .filter(el => el !== document.activeElement && !el.closest('[hidden]') && el.getClientRects().length > 0 && !el.disabled);
+        let best = null, bestScore = Infinity;
+        for (const candidate of candidates) {
+          const rect = candidate.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+          const along = dx ? (cx - ox) * dx : (cy - oy) * dy;
+          if (along < 5) continue;
+          const across = dx ? Math.abs(cy - oy) : Math.abs(cx - ox);
+          const score = along + across * 2.25 + across * across / Math.max(along, 1) * .16;
+          if (score < bestScore) { bestScore = score; best = candidate; }
+        }
+        if (best) { event.preventDefault(); best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
+      });
+
+      document.addEventListener('focusin', event => {
+        const hero = event.target.closest('#hero');
+        if (hero) clearInterval(autoSlide);
+        else if (currentTab === 'home') startAutoSlide();
+      });
+      function startAutoSlide() {
+        clearInterval(autoSlide);
+        autoSlide = setInterval(() => {
+          if (currentTab === 'home' && heroEnabled && !byId('hero').contains(document.activeElement) && !byId('overlay-root').childElementCount) moveSlide(1);
+        }, 8000);
+      }
+      let autoSlide;
+      document.addEventListener('visibilitychange', () => document.hidden ? clearInterval(autoSlide) : startAutoSlide());
+      function updateClock() {
+        byId('clock').textContent = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date());
+      }
+      updateClock(); setInterval(updateClock, 15000);
+      renderHome(); renderApps(); renderLibrary(); renderSettings(); startAutoSlide();
+      requestAnimationFrame(() => document.querySelector('.nav-tab[aria-selected="true"]')?.focus({ preventScroll: true }));
+    })();
+  </script>
+</body>
+</html>
